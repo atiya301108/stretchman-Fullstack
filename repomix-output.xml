@@ -1,0 +1,3104 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+assets/
+  expo.icon/
+    Assets/
+      expo-symbol 2.svg
+      grid.png
+    icon.json
+  images/
+    tabIcons/
+      explore@2x.png
+      explore@3x.png
+      explore.png
+      home@2x.png
+      home@3x.png
+      home.png
+    android-icon-background.png
+    android-icon-foreground.png
+    android-icon-monochrome.png
+    expo-badge.png
+    expo-badge-white.png
+    expo-logo.png
+    favicon.png
+    icon.png
+    login-bg.png
+    logo-glow.png
+    react-logo@2x.png
+    react-logo@3x.png
+    react-logo.png
+    splash-icon.png
+    tutorial-web.png
+.claude/
+  settings.json
+scripts/
+  reset-project.js
+src/
+  app/
+    explore.tsx
+    index.tsx
+    _layout.tsx
+    register.tsx
+    stretch.tsx
+  components/
+    ui/
+      collapsible.tsx
+    animated-icon.module.css
+    animated-icon.tsx
+    animated-icon.web.tsx
+    app-tabs.tsx
+    app-tabs.web.tsx
+    DailyQuestScreen.jsx
+    DailyQuestScreen.styles.js
+    external-link.tsx
+    hint-row.tsx
+    StretchingCamera.jsx
+    StretchScreen.jsx
+    StretchScreen.styles.js
+    themed-text.tsx
+    themed-view.tsx
+    web-badge.tsx
+  constants/
+    theme.ts
+  data/
+    questData.js
+  hooks/
+    use-color-scheme.ts
+    use-color-scheme.web.ts
+    use-theme.ts
+  services/
+    stretchApi.js
+  utils/
+    poseAngleCalculator.js
+  global.css
+AGENTS.md
+app.json
+CLAUDE.md
+.gitignore
+LICENSE
+package.json
+README.md
+tsconfig.json
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/app/register.tsx">
+import React, { useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  SafeAreaView,
+  Alert,
+  ActivityIndicator
+} from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+
+const API_BASE_URL = "http://localhost:5000/api";
+
+export default function RegisterScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams();
+
+  const [email, setEmail] = useState((params.email as string) || '');
+  const [firstName, setFirstName] = useState((params.name as string)?.split(' ')[0] || '');
+  const [lastName, setLastName] = useState((params.name as string)?.split(' ')[1] || '');
+
+  const [prefix, setPrefix] = useState('');
+  const [birthDate, setBirthDate] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [age, setAge] = useState('');
+  const [gender, setGender] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleRegister = async () => {
+    if (!email || !password || !firstName || !lastName) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลสำคัญให้ครบถ้วน');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      Alert.alert('แจ้งเตือน', 'รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prefix,
+          first_name: firstName,
+          last_name: lastName,
+          birth_date: birthDate,
+          email,
+          password,
+          age,
+          gender,
+          phone_number: phoneNumber,
+          auth_provider: params.provider || 'email'
+        }),
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        Alert.alert('สำเร็จ', 'สมัครสมาชิกเรียบร้อยแล้ว');
+        // เปลี่ยนจาก /(tabs) เป็น /stretch เพื่อพาผู้ใช้ไปยังหน้าหลัก
+        router.replace('/stretch' as any);
+      } else {
+        Alert.alert('สมัครสมาชิกไม่สำเร็จ', data.error);
+      }
+    } catch (err) {
+      Alert.alert('ข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Text style={styles.title}>สมัครสมาชิก</Text>
+
+        <Text style={styles.label}>คำนำหน้า (นาย/นาง/นางสาว)</Text>
+        <TextInput style={styles.input} value={prefix} onChangeText={setPrefix} placeholder="นาย" placeholderTextColor="#94A3B8" />
+
+        <Text style={styles.label}>ชื่อ</Text>
+        <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} placeholder="สมชาย" placeholderTextColor="#94A3B8" />
+
+        <Text style={styles.label}>นามสกุล</Text>
+        <TextInput style={styles.input} value={lastName} onChangeText={setLastName} placeholder="ใจดี" placeholderTextColor="#94A3B8" />
+
+        <Text style={styles.label}>วัน/เดือน/ปี เกิด (YYYY-MM-DD)</Text>
+        <TextInput style={styles.input} value={birthDate} onChangeText={setBirthDate} placeholder="2000-01-01" placeholderTextColor="#94A3B8" />
+
+        <Text style={styles.label}>อีเมล</Text>
+        <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="email@example.com" placeholderTextColor="#94A3B8" autoCapitalize="none" />
+
+        <Text style={styles.label}>รหัสผ่าน</Text>
+        <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry placeholder="********" placeholderTextColor="#94A3B8" />
+
+        <Text style={styles.label}>ยืนยันรหัสผ่าน</Text>
+        <TextInput style={styles.input} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry placeholder="********" placeholderTextColor="#94A3B8" />
+
+        <Text style={styles.label}>อายุ</Text>
+        <TextInput style={styles.input} value={age} onChangeText={setAge} keyboardType="numeric" placeholder="25" placeholderTextColor="#94A3B8" />
+
+        <Text style={styles.label}>เพศ</Text>
+        <TextInput style={styles.input} value={gender} onChangeText={setGender} placeholder="ชาย / หญิง / อื่นๆ" placeholderTextColor="#94A3B8" />
+
+        <Text style={styles.label}>เบอร์ติดต่อ</Text>
+        <TextInput style={styles.input} value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" placeholder="0812345678" placeholderTextColor="#94A3B8" />
+
+        <TouchableOpacity style={styles.submitButton} onPress={handleRegister} disabled={loading}>
+          {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.submitText}>ลงทะเบียน</Text>}
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#0B132B' },
+  scrollContent: { padding: 24 },
+  title: { fontSize: 28, fontWeight: 'bold', color: '#FFF', textAlign: 'center', marginBottom: 20 },
+  label: { color: '#FFF', fontSize: 14, marginTop: 10, marginBottom: 4 },
+  input: { backgroundColor: '#FFF', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, color: '#000' },
+  submitButton: { backgroundColor: '#2563EB', borderRadius: 25, paddingVertical: 14, alignItems: 'center', marginTop: 24 },
+  submitText: { color: '#FFF', fontSize: 16, fontWeight: 'bold' },
+});
+</file>
+
+<file path="src/app/stretch.tsx">
+import React from 'react';
+import StretchScreen from '@/components/StretchScreen';
+
+export default function StretchRoute() {
+  return <StretchScreen userId="demo_user_1" />;
+}
+</file>
+
+<file path="src/components/DailyQuestScreen.jsx">
+import React, { useState, useEffect } from 'react';
+import {
+  Text,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  SafeAreaView,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { styles } from './DailyQuestScreen.styles';
+
+// กำหนด URL ของ Backend (หากทดสอบบนเว็บใช้ localhost ได้)
+const API_BASE_URL = "http://localhost:5000/api";
+const USER_ID = "demo_user_1";
+
+export default function DailyQuestScreen() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState('daily');
+  const [quests, setQuests] = useState([]);
+  const [dailyScore, setDailyScore] = useState(0);
+  const [maxScore, setMaxScore] = useState(100);
+  const [isDailyFinished, setIsDailyFinished] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  // ดึงข้อมูลเควสและคะแนนประจำวันจาก API
+  const fetchQuests = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/quests?user_id=${USER_ID}`);
+      const data = await res.json();
+      if (data.success) {
+        setQuests(data.quests || []);
+        setDailyScore(data.dailyScore || 0);
+        setMaxScore(data.maxScore || 100);
+        setIsDailyFinished(data.isDailyFinished || false);
+      }
+    } catch (err) {
+      console.error("Error fetching quests:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchQuests();
+  }, []);
+
+  // ฟังก์ชันกดรับรางวัลเควส
+  const handleClaimQuest = async (questItem) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/quests/claim`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: USER_ID,
+          quest_id: questItem.id,
+          xp_gained: questItem.xp,
+        }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        // ดึงข้อมูลเควสชุดใหม่และอัปเดตคะแนนทันที
+        fetchQuests();
+      } else {
+        alert(data.error || "เกิดข้อผิดพลาด");
+      }
+    } catch (err) {
+      console.error("Error claiming quest:", err);
+    }
+  };
+
+  // ฟังก์ชันจัดการเมื่อกดปุ่มทำเควส
+  const handleQuestPress = (item) => {
+    console.log("กดทำเควส:", item.title);
+
+    // ตรวจสอบว่าชื่อเควสมีคำว่า "ยืด" หรือไม่
+    if (item.title && item.title.includes('ยืด')) {
+      console.log("กำลังเปลี่ยนหน้าไปที่ /stretch");
+      router.push('/stretch');
+    } else {
+      // ถ้าเป็นเควสปกติ (เช่น ล็อกอิน) ให้กดรับรางวัลทันที
+      handleClaimQuest(item);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* 1. Header */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton}>
+          <Ionicons name="chevron-back" size={28} color="#93C5FD" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Daily Quest</Text>
+        <View style={{ width: 28 }} />
+      </View>
+
+      {/* 2. Top Tabs */}
+      <View style={styles.tabContainer}>
+        {['daily', 'weekly', 'achievement'].map((tabKey) => {
+          const tabLabel =
+            tabKey === 'daily'
+              ? 'รายวัน'
+              : tabKey === 'weekly'
+              ? 'รายสัปดาห์'
+              : 'ความสำเร็จ';
+          const isActive = activeTab === tabKey;
+
+          return (
+            <TouchableOpacity
+              key={tabKey}
+              style={[styles.tabButton, isActive && styles.activeTabButton]}
+              onPress={() => setActiveTab(tabKey)}
+            >
+              <Text style={[styles.tabText, isActive && styles.activeTabText]}>
+                {tabLabel}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {/* 3. Main Content */}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        
+        {/* แถบแสดงคะแนนรวมประจำวัน (Daily Score Card) */}
+        <View style={styles.weeklyCard}>
+          <Text style={styles.weeklyTitle}>คะแนนเควสประจำวัน</Text>
+          <Text style={styles.weeklyProgressText}>{dailyScore} / {maxScore} XP</Text>
+
+          <View style={styles.progressBarBackground}>
+            <View
+              style={[
+                styles.progressBarFill,
+                { width: `${Math.min((dailyScore / maxScore) * 100, 100)}%` },
+              ]}
+            />
+          </View>
+        </View>
+
+        {/* รายการเควสประจำวัน */}
+        <View style={styles.questCardSection}>
+          <Text style={styles.sectionTitle}>Daily Quest</Text>
+
+          {loading ? (
+            <ActivityIndicator size="large" color="#60A5FA" style={{ marginVertical: 20 }} />
+          ) : isDailyFinished ? (
+            <View style={{ padding: 24, alignItems: 'center' }}>
+              <Ionicons name="trophy" size={56} color="#F59E0B" />
+              <Text style={{ color: '#FFF', fontSize: 18, fontWeight: 'bold', marginTop: 12 }}>
+                คุณทำเควสประจำวันครบแล้ว!
+              </Text>
+              <Text style={{ color: '#94A3B8', fontSize: 13, marginTop: 4, textAlign: 'center' }}>
+                ได้รับคะแนนเต็มประจำวันเรียบร้อยแล้ว กลับมาทำเควสใหม่วันพรุ่งนี้นะครับ
+              </Text>
+            </View>
+          ) : (
+            quests.map((item) => (
+              <View key={item.id} style={styles.questItem}>
+                <View style={styles.questInfo}>
+                  <Text style={styles.questTitle}>{item.title}</Text>
+                  <Text style={styles.questSubtitle}>{item.progressText}</Text>
+                </View>
+
+                {item.isCompleted ? (
+                  <View style={styles.checkBadge}>
+                    <Ionicons name="checkmark-sharp" size={24} color="#FFF" />
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={styles.xpBadge}
+                    onPress={() => handleQuestPress(item)}
+                  >
+                    <Text style={styles.xpText}>+{item.xp} XP</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))
+          )}
+        </View>
+
+        {/* Weekly Rewards Section */}
+        <View style={styles.weeklyCard}>
+          <Text style={styles.weeklyTitle}>รางวัลสัปดาห์</Text>
+          <Text style={styles.weeklyProgressText}>750 / 2000 XP</Text>
+
+          <View style={styles.progressBarBackground}>
+            <View style={[styles.progressBarFill, { width: '37.5%' }]} />
+          </View>
+
+          <View style={styles.chestsRow}>
+            <View style={styles.chestItem}>
+              <MaterialCommunityIcons name="treasure-chest" size={42} color="#60A5FA" />
+            </View>
+            <View style={styles.chestItem}>
+              <MaterialCommunityIcons name="treasure-chest" size={42} color="#F59E0B" />
+              <View style={styles.chestBadge}>
+                <Text style={styles.chestBadgeText}>1</Text>
+              </View>
+            </View>
+            <View style={styles.chestItem}>
+              <MaterialCommunityIcons name="treasure-chest" size={42} color="#A855F7" />
+            </View>
+            <View style={styles.chestItem}>
+              <MaterialCommunityIcons name="treasure-chest" size={42} color="#D97706" />
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* 4. Bottom Navigation Bar */}
+      <View style={styles.bottomNavContainer}>
+        <View style={styles.bottomNav}>
+          <TouchableOpacity style={styles.navItem}>
+            <Ionicons name="home-outline" size={24} color="#94A3B8" />
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.navItem, styles.activeNavItem]}>
+            <Ionicons name="newspaper" size={22} color="#2563EB" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.navItem}>
+            <Ionicons name="notifications-outline" size={24} color="#94A3B8" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.navItem}>
+            <Ionicons name="cart-outline" size={24} color="#94A3B8" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.navItem}>
+            <Ionicons name="settings-outline" size={24} color="#94A3B8" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+</file>
+
+<file path="src/components/DailyQuestScreen.styles.js">
+import { StyleSheet, Dimensions } from 'react-native';
+
+const { width } = Dimensions.get('window');
+
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#091A3E',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 15,
+  },
+  backButton: {
+    padding: 4,
+  },
+  headerTitle: {
+    color: '#60A5FA',
+    fontSize: 22,
+    fontWeight: 'bold',
+  },
+  /* Tab Bar */
+  tabContainer: {
+    flexDirection: 'row',
+    backgroundColor: '#C7D2FE',
+    marginHorizontal: 16,
+    borderRadius: 25,
+    padding: 4,
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderRadius: 20,
+  },
+  activeTabButton: {
+    backgroundColor: '#1D4ED8',
+  },
+  tabText: {
+    color: '#1E293B',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  activeTabText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 15,
+    paddingBottom: 90,
+  },
+  /* Quest Section */
+  questCardSection: {
+    backgroundColor: '#3B5998',
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  questItem: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  questInfo: {
+    flex: 1,
+  },
+  questTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#1E293B',
+  },
+  questSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  xpBadge: {
+    backgroundColor: '#EAB308',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 18,
+  },
+  xpText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  checkBadge: {
+    backgroundColor: '#22C55E',
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  /* Weekly Rewards */
+  weeklyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+  },
+  weeklyTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#0F172A',
+  },
+  weeklyProgressText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#475569',
+    marginTop: 6,
+  },
+  progressBarBackground: {
+    height: 12,
+    backgroundColor: '#BFDBFE',
+    borderRadius: 6,
+    marginTop: 4,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    backgroundColor: '#2563EB',
+    borderRadius: 6,
+  },
+  chestsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 15,
+  },
+  chestItem: {
+    position: 'relative',
+    alignItems: 'center',
+  },
+  chestBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    backgroundColor: '#EF4444',
+    borderRadius: 10,
+    width: 18,
+    height: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  chestBadgeText: {
+    color: '#FFF',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  /* Bottom Navigation Bar */
+  bottomNavContainer: {
+    position: 'absolute',
+    bottom: 15,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  bottomNav: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    width: width - 32,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+  navItem: {
+    padding: 8,
+  },
+  activeNavItem: {
+    backgroundColor: '#DBEAFE',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+});
+</file>
+
+<file path="src/components/StretchingCamera.jsx">
+import React, { useState, useEffect, useRef } from 'react';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CLINICAL_STRETCH_TARGETS } from '../utils/poseAngleCalculator';
+import { submitStretchData } from '../services/stretchApi';
+
+export default function StretchingCamera({ routeType = 'NECK_SIDE_STRETCH', userId = 'demo_user_1' }) {
+  const [permission, requestPermission] = useCameraPermissions();
+  const [currentAngle, setCurrentAngle] = useState(0);
+  const [holdTimer, setHoldTimer] = useState(0);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const timerRef = useRef(null);
+
+  const targetConfig = CLINICAL_STRETCH_TARGETS[routeType];
+
+  useEffect(() => {
+    // จำลอง Frame Loop ประมวลผล Pose (ในระบบจริงรับ Landmark มาจาก TFJS / MediaPipe)
+    const interval = setInterval(() => {
+      if (isCompleted) return;
+
+      // Mock Landmark Detection Frame
+      const simulatedAngle = Math.floor(Math.random() * (50 - 20 + 1)) + 20; 
+      setCurrentAngle(simulatedAngle);
+
+      // ตรวจสอบว่าองศาเข้าเกณฑ์ตามหลักกายภาพหรือไม่
+      if (
+        simulatedAngle >= targetConfig.targetAngleMin &&
+        simulatedAngle <= targetConfig.targetAngleMax
+      ) {
+        setHoldTimer((prev) => {
+          if (prev + 1 >= targetConfig.requiredHoldTimeSec) {
+            handleStretchSuccess(simulatedAngle);
+            return targetConfig.requiredHoldTimeSec;
+          }
+          return prev + 1;
+        });
+      } else {
+        setHoldTimer(0); // ถ้ารถงศาตกจากเกณฑ์ ให้เริ่มนับค้างเวลาใหม่
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isCompleted]);
+
+  const handleStretchSuccess = async (finalAngle) => {
+    setIsCompleted(true);
+    
+    // ส่งข้อมูลบันทึกลง Database + อัปเดตเควสประจำวันทันที
+    const payload = {
+      user_id: userId,
+      stretch_type: routeType,
+      max_angle_degree: finalAngle,
+      hold_duration_sec: targetConfig.requiredHoldTimeSec,
+      passed: true,
+    };
+
+    const res = await submitStretchData(payload);
+    if (res.success) {
+      alert('ยืดเหยียดสำเร็จ! ระบบบันทึกข้อมูลและอัปเดตเควสเรียบร้อยแล้ว');
+    }
+  };
+
+  if (!permission) return <View />;
+  if (!permission.granted) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={{ color: '#fff' }}>ต้องการสิทธิ์เปิดใช้งานกล้อง</Text>
+        <TouchableOpacity onPress={requestPermission} style={styles.btn}>
+          <Text style={{ color: '#fff' }}>อนุญาตใช้กล้อง</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <CameraView style={styles.camera} facing="front">
+        {/* Overlay แสดงผลการตรวจจับองศาและเวลากายภาพ */}
+        <View style={styles.overlayContainer}>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{targetConfig.name}</Text>
+          </View>
+
+          <View style={styles.metricsBox}>
+            <Text style={styles.angleLabel}>องศาปัจจุบัน</Text>
+            <Text
+              style={[
+                styles.angleValue,
+                currentAngle >= targetConfig.targetAngleMin &&
+                currentAngle <= targetConfig.targetAngleMax
+                  ? { color: '#22C55E' }
+                  : { color: '#EF4444' },
+              ]}
+            >
+              {currentAngle}°
+            </Text>
+
+            <Text style={styles.targetHint}>
+              เป้าหมาย: {targetConfig.targetAngleMin}° - {targetConfig.targetAngleMax}°
+            </Text>
+
+            <Text style={styles.timerText}>
+              ค้างท่า: {holdTimer} / {targetConfig.requiredHoldTimeSec} วินาที
+            </Text>
+          </View>
+        </View>
+      </CameraView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#000' },
+  camera: { flex: 1 },
+  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#091A3E' },
+  btn: { backgroundColor: '#2563EB', padding: 12, borderRadius: 8, marginTop: 10 },
+  overlayContainer: { flex: 1, justifyContent: 'space-between', padding: 24, backgroundColor: 'rgba(0,0,0,0.3)' },
+  badge: { backgroundColor: '#2563EB', padding: 10, borderRadius: 20, alignSelf: 'flex-start' },
+  badgeText: { color: '#FFF', fontWeight: 'bold' },
+  metricsBox: { backgroundColor: 'rgba(15, 23, 42, 0.85)', padding: 20, borderRadius: 16, alignItems: 'center' },
+  angleLabel: { color: '#94A3B8', fontSize: 14 },
+  angleValue: { fontSize: 48, fontWeight: 'bold', marginVertical: 4 },
+  targetHint: { color: '#CBD5E1', fontSize: 12, marginBottom: 8 },
+  timerText: { color: '#F59E0B', fontSize: 18, fontWeight: 'bold' },
+});
+</file>
+
+<file path="src/components/StretchScreen.jsx">
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Text,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  SafeAreaView,
+  Alert,
+  Modal,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { styles } from './StretchScreen.styles';
+import { CLINICAL_STRETCH_TARGETS } from '../utils/poseAngleCalculator';
+import { submitStretchData } from '../services/stretchApi';
+
+export default function StretchScreen({ userId = 'demo_user_1' }) {
+  const router = useRouter();
+  const [permission, requestPermission] = useCameraPermissions();
+  const [selectedPose, setSelectedPose] = useState('NECK_SIDE_STRETCH');
+  const [currentAngle, setCurrentAngle] = useState(0);
+  const [holdTimer, setHoldTimer] = useState(0);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  const targetConfig = CLINICAL_STRETCH_TARGETS[selectedPose];
+
+  // จำลอง Frame Loop คำนวณองศาจาก Motion Tracking
+  useEffect(() => {
+    if (isCompleted) return;
+
+    const interval = setInterval(() => {
+      // สุ่มจำลององศาเคลื่อนไหว (ในระบบจริงรับค่า Landmark จาก MediaPipe/TFJS)
+      const simulatedAngle = Math.floor(Math.random() * (55 - 20 + 1)) + 20;
+      setCurrentAngle(simulatedAngle);
+
+      const isAngleCorrect =
+        simulatedAngle >= targetConfig.targetAngleMin &&
+        simulatedAngle <= targetConfig.targetAngleMax;
+
+      if (isAngleCorrect) {
+        setHoldTimer((prev) => {
+          if (prev + 1 >= targetConfig.requiredHoldTimeSec) {
+            handleCompleteStretch(simulatedAngle);
+            return targetConfig.requiredHoldTimeSec;
+          }
+          return prev + 1;
+        });
+      } else {
+        setHoldTimer(0);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [selectedPose, isCompleted]);
+
+  // ฟังก์ชันเมื่อยืดเหยียดสำเร็จ
+  const handleCompleteStretch = async (finalAngle) => {
+    setIsCompleted(true);
+    setShowSuccessModal(true);
+
+    // ส่งบันทึกข้อมูลเข้า Backend + อัปเดตเควสอัตโนมัติ
+    await submitStretchData({
+      user_id: userId,
+      stretch_type: selectedPose,
+      max_angle_degree: finalAngle,
+      hold_duration_sec: targetConfig.requiredHoldTimeSec,
+      passed: true,
+    });
+  };
+
+  const handleReset = () => {
+    setIsCompleted(false);
+    setHoldTimer(0);
+    setCurrentAngle(0);
+    setShowSuccessModal(false);
+  };
+
+  if (!permission) return <View style={styles.container} />;
+
+  if (!permission.granted) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.permissionBox}>
+          <MaterialCommunityIcons name="camera-off" size={64} color="#60A5FA" />
+          <Text style={styles.permissionTitle}>ต้องการเข้าถึงกล้อง</Text>
+          <Text style={styles.permissionSub}>
+            ระบบต้องใช้กล้องเพื่อประมวลผล Motion Tracking ตรวจจับองศาการยืดเหยียด
+          </Text>
+          <TouchableOpacity style={styles.permissionBtn} onPress={requestPermission}>
+            <Text style={styles.permissionBtnText}>อนุญาตการใช้กล้อง</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const isAngleInTarget =
+    currentAngle >= targetConfig.targetAngleMin &&
+    currentAngle <= targetConfig.targetAngleMax;
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* 1. Header Navigation */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.iconBtn} onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={28} color="#93C5FD" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>การยืดเหยียด (Motion Tracking)</Text>
+        <TouchableOpacity style={styles.iconBtn}>
+          <Ionicons name="help-circle-outline" size={26} color="#93C5FD" />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* 2. Pose Selector Tabs (เลือกท่าการยืด) */}
+        <View style={styles.poseSelectorContainer}>
+          {Object.keys(CLINICAL_STRETCH_TARGETS).map((key) => {
+            const pose = CLINICAL_STRETCH_TARGETS[key];
+            const isActive = selectedPose === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                style={[styles.poseTab, isActive && styles.activePoseTab]}
+                onPress={() => {
+                  setSelectedPose(key);
+                  handleReset();
+                }}
+              >
+                <FontAwesome5
+                  name={key === 'NECK_SIDE_STRETCH' ? 'user-alt' : 'child'}
+                  size={16}
+                  color={isActive ? '#FFF' : '#94A3B8'}
+                />
+                <Text style={[styles.poseTabText, isActive && styles.activePoseTabText]}>
+                  {pose.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* 3. Camera Tracking Frame */}
+        <View style={styles.cameraFrameContainer}>
+          <CameraView style={styles.cameraView} facing="front">
+            {/* ViewFinder Overlay (กรอบไกด์ตรวจจับ) */}
+            <View style={[styles.scanOverlay, isAngleInTarget ? styles.scanSuccessBorder : styles.scanNormalBorder]}>
+              <View style={[styles.scanCorner, styles.topLeft]} />
+              <View style={[styles.scanCorner, styles.topRight]} />
+              <View style={[styles.scanCorner, styles.bottomLeft]} />
+              <View style={[styles.scanCorner, styles.bottomRight]} />
+
+              {/* Status Badge บนกล้อง */}
+              <View style={styles.liveBadgeContainer}>
+                <View style={[styles.dotStatus, { backgroundColor: isAngleInTarget ? '#22C55E' : '#EF4444' }]} />
+                <Text style={styles.liveBadgeText}>
+                  {isAngleInTarget ? 'อยู่ในเกณฑ์กายภาพบำบัด' : 'ปรับองศาให้ตรงตามเกณฑ์'}
+                </Text>
+              </View>
+
+              {/* Angle Meter Floating Badge */}
+              <View style={styles.angleFloatingCard}>
+                <Text style={styles.angleFloatingNumber}>{currentAngle}°</Text>
+                <Text style={styles.angleFloatingLabel}>
+                  เป้าหมาย {targetConfig.targetAngleMin}°-{targetConfig.targetAngleMax}°
+                </Text>
+              </View>
+            </View>
+          </CameraView>
+        </View>
+
+        {/* 4. Realtime Physical Therapy Progress Card */}
+        <View style={styles.progressCard}>
+          <View style={styles.progressHeader}>
+            <Text style={styles.progressTitle}>การค้างท่า (Hold Position)</Text>
+            <Text style={styles.progressTimeText}>
+              {holdTimer} / {targetConfig.requiredHoldTimeSec} วินาที
+            </Text>
+          </View>
+
+          {/* Progress Bar */}
+          <View style={styles.progressBarBg}>
+            <View
+              style={[
+                styles.progressBarFill,
+                {
+                  width: `${(holdTimer / targetConfig.requiredHoldTimeSec) * 100}%`,
+                  backgroundColor: isAngleInTarget ? '#22C55E' : '#F59E0B',
+                },
+              ]}
+            />
+          </View>
+
+          {/* 5. Physical Therapy Advice Note */}
+          <View style={styles.adviceBox}>
+            <Ionicons name="bulb-outline" size={20} color="#F59E0B" style={{ marginRight: 8 }} />
+            <Text style={styles.adviceText}>
+              คำแนะนำกายภาพ: นั่งหลังตรง ยักไหล่ลงด้านล่าง เอียงคอช้าๆ จนรู้สึกตึงบริเวณกล้ามเนื้อบ่า
+            </Text>
+          </View>
+        </View>
+
+        {/* 6. Action Control Buttons */}
+        <View style={styles.actionRow}>
+          <TouchableOpacity style={styles.resetBtn} onPress={handleReset}>
+            <Ionicons name="refresh" size={20} color="#94A3B8" />
+            <Text style={styles.resetBtnText}>เริ่มใหม่</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+
+      {/* 7. Modal แจ้งเตือนเมื่อยืดเหยียดสำเร็จ */}
+      <Modal visible={showSuccessModal} transparent animationType="slide">
+        <View style={styles.modalBg}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalIconBox}>
+              <Ionicons name="checkmark-circle" size={72} color="#22C55E" />
+            </View>
+            <Text style={styles.modalTitle}>ยืดเหยียดสำเร็จ!</Text>
+            <Text style={styles.modalSub}>
+              บันทึกสถิติลงฐานข้อมูลและปลดล็อกเควสประจำวันเรียบร้อยแล้ว (+15 XP)
+            </Text>
+
+            <TouchableOpacity style={styles.modalBtn} onPress={handleReset}>
+              <Text style={styles.modalBtnText}>ตกลง / ทำต่อ</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+</file>
+
+<file path="src/components/StretchScreen.styles.js">
+import { StyleSheet, Dimensions } from 'react-native';
+
+const { width } = Dimensions.get('window');
+
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#091A3E',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1E293B',
+  },
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  iconBtn: {
+    padding: 6,
+  },
+  scrollContent: {
+    padding: 20,
+  },
+
+  // Pose Selector Tabs
+  poseSelectorContainer: {
+    flexDirection: 'row',
+    marginBottom: 16,
+    gap: 10,
+  },
+  poseTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    backgroundColor: '#1E293B',
+    gap: 8,
+  },
+  activePoseTab: {
+    backgroundColor: '#2563EB',
+  },
+  poseTabText: {
+    color: '#94A3B8',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  activePoseTabText: {
+    color: '#FFFFFF',
+  },
+
+  // Camera Frame Overlay
+  cameraFrameContainer: {
+    width: '100%',
+    height: width * 1.1,
+    borderRadius: 24,
+    overflow: 'hidden',
+    backgroundColor: '#000000',
+    borderWidth: 2,
+    borderColor: '#1E293B',
+    marginBottom: 20,
+  },
+  cameraView: {
+    flex: 1,
+  },
+  scanOverlay: {
+    flex: 1,
+    padding: 20,
+    justify: 'space-between',
+    borderWidth: 2,
+    borderRadius: 24,
+  },
+  scanNormalBorder: {
+    borderColor: 'rgba(148, 163, 184, 0.3)',
+  },
+  scanSuccessBorder: {
+    borderColor: '#22C55E',
+  },
+  scanCorner: {
+    position: 'absolute',
+    width: 24,
+    height: 24,
+    borderColor: '#60A5FA',
+  },
+  topLeft: { top: 16, left: 16, borderTopWidth: 4, borderLeftWidth: 4 },
+  topRight: { top: 16, right: 16, borderTopWidth: 4, borderRightWidth: 4 },
+  bottomLeft: { bottom: 16, left: 16, borderBottomWidth: 4, borderLeftWidth: 4 },
+  bottomRight: { bottom: 16, right: 16, borderBottomWidth: 4, borderRightWidth: 4 },
+
+  liveBadgeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    gap: 8,
+  },
+  dotStatus: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  liveBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
+  angleFloatingCard: {
+    alignSelf: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  angleFloatingNumber: {
+    color: '#60A5FA',
+    fontSize: 42,
+    fontWeight: 'bold',
+  },
+  angleFloatingLabel: {
+    color: '#94A3B8',
+    fontSize: 12,
+  },
+
+  // Progress & Physical Therapy Advice Card
+  progressCard: {
+    backgroundColor: '#1E293B',
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 20,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  progressTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
+  },
+  progressTimeText: {
+    color: '#F59E0B',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  progressBarBg: {
+    height: 12,
+    backgroundColor: '#0F172A',
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginBottom: 14,
+  },
+  progressBarFill: {
+    height: '100%',
+    borderRadius: 6,
+  },
+  adviceBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    padding: 12,
+    borderRadius: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: '#F59E0B',
+  },
+  adviceText: {
+    color: '#CBD5E1',
+    fontSize: 12,
+    flex: 1,
+    lineHeight: 18,
+  },
+
+  // Actions
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  resetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1E293B',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+    gap: 8,
+  },
+  resetBtnText: {
+    color: '#94A3B8',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+
+  // Permission View
+  permissionBox: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 30,
+  },
+  permissionTitle: {
+    color: '#FFF',
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginTop: 16,
+  },
+  permissionSub: {
+    color: '#94A3B8',
+    textAlign: 'center',
+    marginVertical: 12,
+    fontSize: 14,
+  },
+  permissionBtn: {
+    backgroundColor: '#2563EB',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 10,
+  },
+  permissionBtnText: {
+    color: '#FFF',
+    fontWeight: 'bold',
+  },
+
+  // Success Modal
+  modalBg: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    backgroundColor: '#1E293B',
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    width: '100%',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  modalIconBox: {
+    marginBottom: 12,
+  },
+  modalTitle: {
+    color: '#FFF',
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  modalSub: {
+    color: '#CBD5E1',
+    textAlign: 'center',
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 20,
+  },
+  modalBtn: {
+    backgroundColor: '#22C55E',
+    width: '100%',
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  modalBtnText: {
+    color: '#FFF',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+});
+</file>
+
+<file path="src/data/questData.js">
+export const initialQuests = [
+  {
+    id: '1',
+    title: 'ยืดบ่า 5 ท่า',
+    progressText: 'ยืดแล้ว 0 / 5',
+    xp: 15,
+    isCompleted: false,
+  },
+  {
+    id: '2',
+    title: 'ล็อกอิน',
+    progressText: 'รางวัลสามารถรับได้ทุกวัน',
+    xp: 15,
+    isCompleted: true,
+  },
+  {
+    id: '3',
+    title: 'ยืดหลังบน 5 ท่า',
+    progressText: 'ยืดแล้ว 0 / 5',
+    xp: 15,
+    isCompleted: false,
+  },
+  {
+    id: '4',
+    title: 'พักสายตา 5 นาที',
+    progressText: '0 / 5 นาที',
+    xp: 15,
+    isCompleted: false,
+  },
+];
+</file>
+
+<file path="src/services/stretchApi.js">
+const API_BASE_URL = 'http://localhost:5000/api';
+
+export const submitStretchData = async (payload) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/stretches/record`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return await response.json();
+  } catch (error) {
+    console.error('API Error:', error);
+    return { success: false, message: 'Connection Error' };
+  }
+};
+
+export const fetchWeeklyGraphData = async (userId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/stretches/weekly-stats?user_id=${userId}`);
+    return await response.json();
+  } catch (error) {
+    console.error('API Error:', error);
+    return { success: false, data: [] };
+  }
+};
+</file>
+
+<file path="src/utils/poseAngleCalculator.js">
+/**
+ * คำนวณมุมระหว่างจุด 3 จุด (A, B, C) โดยมี B เป็นจุดหมุน (Vertex)
+ */
+export const calculateAngle = (pointA, pointB, pointC) => {
+  const radians =
+    Math.atan2(pointC.y - pointB.y, pointC.x - pointB.x) -
+    Math.atan2(pointA.y - pointB.y, pointA.x - pointB.x);
+
+  let angle = Math.abs((radians * 180.0) / Math.PI);
+  if (angle > 180.0) {
+    angle = 360.0 - angle;
+  }
+  return Math.round(angle);
+};
+
+/**
+ * มาตรฐานกายภาพบำบัดสำหรับออฟฟิศซินโดรม (Medical Targets)
+ */
+export const CLINICAL_STRETCH_TARGETS = {
+  // 1. ยืดคอเอียงข้าง (Cervical Lateral Flexion): หู - คอ/กระดูกอก - ไหล่ (องศาเป้าหมาย 35°-45°)
+  NECK_SIDE_STRETCH: {
+    name: 'ยืดคอเอียงข้าง',
+    targetAngleMin: 35,
+    targetAngleMax: 50,
+    requiredHoldTimeSec: 5,
+    evaluator: (landmarks) => {
+      // Keypoints: 0=Nose, 7=Ear, 11=Shoulder
+      const ear = landmarks[7];
+      const neck = landmarks[0]; 
+      const shoulder = landmarks[11];
+      if (!ear || !neck || !shoulder) return 0;
+      return calculateAngle(ear, neck, shoulder);
+    },
+  },
+
+  // 2. ยืดไหล่และหลังบน (Upper Trapezius / Shoulder Abduction): ข้อศอก - หัวไหล่ - สะโพก (องศาเป้าหมาย 80°-100°)
+  SHOULDER_STRETCH: {
+    name: 'ยืดไหล่และบ่า',
+    targetAngleMin: 80,
+    targetAngleMax: 110,
+    requiredHoldTimeSec: 5,
+    evaluator: (landmarks) => {
+      // Keypoints: 13=Elbow, 11=Shoulder, 23=Hip
+      const elbow = landmarks[13];
+      const shoulder = landmarks[11];
+      const hip = landmarks[23];
+      if (!elbow || !shoulder || !hip) return 0;
+      return calculateAngle(elbow, shoulder, hip);
+    },
+  },
+};
+</file>
+
+<file path="assets/expo.icon/Assets/expo-symbol 2.svg">
+<svg width="652" height="606" viewBox="0 0 652 606" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M353.554 0H298.446C273.006 0 249.684 14.6347 237.962 37.9539L4.37994 502.646C-1.04325 513.435 -1.45067 526.178 3.2716 537.313L22.6123 582.918C34.6475 611.297 72.5404 614.156 88.4414 587.885L309.863 222.063C313.34 216.317 319.439 212.826 326 212.826C332.561 212.826 338.659 216.317 342.137 222.063L563.559 587.885C579.46 614.156 617.352 611.297 629.388 582.918L648.728 537.313C653.451 526.178 653.043 513.435 647.62 502.646L414.038 37.9539C402.316 14.6347 378.994 0 353.554 0Z" fill="white"/>
+</svg>
+</file>
+
+<file path="assets/expo.icon/icon.json">
+{
+  "fill" : {
+    "automatic-gradient" : "extended-srgb:0.00000,0.47843,1.00000,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "image-name" : "expo-symbol 2.svg",
+          "name" : "expo-symbol 2",
+          "position" : {
+            "scale" : 1,
+            "translation-in-points" : [
+              1.1008400065293245e-05,
+              -16.046875
+            ]
+          }
+        },
+        {
+          "image-name" : "grid.png",
+          "name" : "grid"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}
+</file>
+
+<file path=".claude/settings.json">
+{
+  "enabledPlugins": {
+    "expo@claude-plugins-official": true
+  }
+}
+</file>
+
+<file path="scripts/reset-project.js">
+#!/usr/bin/env node
+
+/**
+ * This script is used to reset the project to a blank state.
+ * It deletes or moves the /src and /scripts directories to /example based on user input and creates a new /src/app directory with an index.tsx and _layout.tsx file.
+ * You can remove the `reset-project` script from package.json and safely delete this file after running it.
+ */
+
+const fs = require("fs");
+const path = require("path");
+const readline = require("readline");
+
+const root = process.cwd();
+const oldDirs = ["src", "scripts"];
+const exampleDir = "example";
+const newAppDir = "src/app";
+const exampleDirPath = path.join(root, exampleDir);
+
+const indexContent = `import { Text, View, StyleSheet } from "react-native";
+
+export default function Index() {
+  return (
+    <View style={styles.container}>
+      <Text>Edit src/app/index.tsx to edit this screen.</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
+`;
+
+const layoutContent = `import { Stack } from "expo-router";
+
+export default function RootLayout() {
+  return <Stack />;
+}
+`;
+
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout,
+});
+
+const moveDirectories = async (userInput) => {
+  try {
+    if (userInput === "y") {
+      // Create the app-example directory
+      await fs.promises.mkdir(exampleDirPath, { recursive: true });
+      console.log(`📁 /${exampleDir} directory created.`);
+    }
+
+    // Move old directories to new app-example directory or delete them
+    for (const dir of oldDirs) {
+      const oldDirPath = path.join(root, dir);
+      if (fs.existsSync(oldDirPath)) {
+        if (userInput === "y") {
+          const newDirPath = path.join(root, exampleDir, dir);
+          await fs.promises.rename(oldDirPath, newDirPath);
+          console.log(`➡️ /${dir} moved to /${exampleDir}/${dir}.`);
+        } else {
+          await fs.promises.rm(oldDirPath, { recursive: true, force: true });
+          console.log(`❌ /${dir} deleted.`);
+        }
+      } else {
+        console.log(`➡️ /${dir} does not exist, skipping.`);
+      }
+    }
+
+    // Create new /src/app directory
+    const newAppDirPath = path.join(root, newAppDir);
+    await fs.promises.mkdir(newAppDirPath, { recursive: true });
+    console.log("\n📁 New /src/app directory created.");
+
+    // Create index.tsx
+    const indexPath = path.join(newAppDirPath, "index.tsx");
+    await fs.promises.writeFile(indexPath, indexContent);
+    console.log("📄 src/app/index.tsx created.");
+
+    // Create _layout.tsx
+    const layoutPath = path.join(newAppDirPath, "_layout.tsx");
+    await fs.promises.writeFile(layoutPath, layoutContent);
+    console.log("📄 src/app/_layout.tsx created.");
+
+    console.log("\n✅ Project reset complete. Next steps:");
+    console.log(
+      `1. Run \`npx expo start\` to start a development server.\n2. Edit src/app/index.tsx to edit the main screen.\n3. Put all your application code in /src, only screens and layout files should be in /src/app.${
+        userInput === "y"
+          ? `\n4. Delete the /${exampleDir} directory when you're done referencing it.`
+          : ""
+      }`
+    );
+  } catch (error) {
+    console.error(`❌ Error during script execution: ${error.message}`);
+  }
+};
+
+rl.question(
+  "Do you want to move existing files to /example instead of deleting them? (Y/n): ",
+  (answer) => {
+    const userInput = answer.trim().toLowerCase() || "y";
+    if (userInput === "y" || userInput === "n") {
+      moveDirectories(userInput).finally(() => rl.close());
+    } else {
+      console.log("❌ Invalid input. Please enter 'Y' or 'N'.");
+      rl.close();
+    }
+  }
+);
+</file>
+
+<file path="src/app/explore.tsx">
+import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
+import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ExternalLink } from '@/components/external-link';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Collapsible } from '@/components/ui/collapsible';
+import { WebBadge } from '@/components/web-badge';
+import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+export default function TabTwoScreen() {
+  const safeAreaInsets = useSafeAreaInsets();
+  const insets = {
+    ...safeAreaInsets,
+    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
+  };
+  const theme = useTheme();
+
+  const contentPlatformStyle = Platform.select({
+    android: {
+      paddingTop: insets.top,
+      paddingLeft: insets.left,
+      paddingRight: insets.right,
+      paddingBottom: insets.bottom,
+    },
+    web: {
+      paddingTop: Spacing.six,
+      paddingBottom: Spacing.four,
+    },
+  });
+
+  return (
+    <ScrollView
+      style={[styles.scrollView, { backgroundColor: theme.background }]}
+      contentInset={insets}
+      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
+      <ThemedView style={styles.container}>
+        <ThemedView style={styles.titleContainer}>
+          <ThemedText type="subtitle">Explore</ThemedText>
+          <ThemedText style={styles.centerText} themeColor="textSecondary">
+            This starter app includes example{'\n'}code to help you get started.
+          </ThemedText>
+
+          <ExternalLink href="https://docs.expo.dev" asChild>
+            <Pressable style={({ pressed }) => pressed && styles.pressed}>
+              <ThemedView type="backgroundElement" style={styles.linkButton}>
+                <ThemedText type="link">Expo documentation</ThemedText>
+                <SymbolView
+                  tintColor={theme.text}
+                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
+                  size={12}
+                />
+              </ThemedView>
+            </Pressable>
+          </ExternalLink>
+        </ThemedView>
+
+        <ThemedView style={styles.sectionsWrapper}>
+          <Collapsible title="File-based routing">
+            <ThemedText type="small">
+              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
+              <ThemedText type="code">src/app/explore.tsx</ThemedText>
+            </ThemedText>
+            <ThemedText type="small">
+              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
+              the tab navigator.
+            </ThemedText>
+            <ExternalLink href="https://docs.expo.dev/router/introduction">
+              <ThemedText type="linkPrimary">Learn more</ThemedText>
+            </ExternalLink>
+          </Collapsible>
+
+          <Collapsible title="Android, iOS, and web support">
+            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
+              <ThemedText type="small">
+                You can open this project on Android, iOS, and the web. To open the web version,
+                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
+                project.
+              </ThemedText>
+              <Image
+                source={require('@/assets/images/tutorial-web.png')}
+                style={styles.imageTutorial}
+              />
+            </ThemedView>
+          </Collapsible>
+
+          <Collapsible title="Images">
+            <ThemedText type="small">
+              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
+              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
+              screen densities.
+            </ThemedText>
+            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
+            <ExternalLink href="https://reactnative.dev/docs/images">
+              <ThemedText type="linkPrimary">Learn more</ThemedText>
+            </ExternalLink>
+          </Collapsible>
+
+          <Collapsible title="Light and dark mode components">
+            <ThemedText type="small">
+              This template has light and dark mode support. The{' '}
+              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
+              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
+            </ThemedText>
+            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
+              <ThemedText type="linkPrimary">Learn more</ThemedText>
+            </ExternalLink>
+          </Collapsible>
+
+          <Collapsible title="Animations">
+            <ThemedText type="small">
+              This template includes an example of an animated component. The{' '}
+              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
+              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
+              animate opening this hint.
+            </ThemedText>
+          </Collapsible>
+        </ThemedView>
+        {Platform.OS === 'web' && <WebBadge />}
+      </ThemedView>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrollView: {
+    flex: 1,
+  },
+  contentContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  container: {
+    maxWidth: MaxContentWidth,
+    flexGrow: 1,
+  },
+  titleContainer: {
+    gap: Spacing.three,
+    alignItems: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.six,
+  },
+  centerText: {
+    textAlign: 'center',
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  linkButton: {
+    flexDirection: 'row',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.two,
+    borderRadius: Spacing.five,
+    justifyContent: 'center',
+    gap: Spacing.one,
+    alignItems: 'center',
+  },
+  sectionsWrapper: {
+    gap: Spacing.five,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+  },
+  collapsibleContent: {
+    alignItems: 'center',
+  },
+  imageTutorial: {
+    width: '100%',
+    aspectRatio: 296 / 171,
+    borderRadius: Spacing.three,
+    marginTop: Spacing.two,
+  },
+  imageReact: {
+    width: 100,
+    height: 100,
+    alignSelf: 'center',
+  },
+});
+</file>
+
+<file path="src/app/index.tsx">
+import React, { useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
+  SafeAreaView,
+  Alert,
+  ActivityIndicator,
+  ImageBackground // 1. นำเข้า ImageBackground
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import * as WebBrowser from 'expo-web-browser';
+import * as Google from 'expo-auth-session/providers/google';
+
+WebBrowser.maybeCompleteAuthSession();
+
+const API_BASE_URL = "http://localhost:5000/api";
+
+// 2. เรียกใช้รูปฉากหลัง Canva จากโฟลเดอร์ assets/images/
+const bgImage = require('../../assets/images/login-bg.png');
+
+export default function LoginScreen() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    webClientId: '300181200716-ql4asoqlr5c6kr07bevq8qnnbhjqfom1.apps.googleusercontent.com',
+  });
+
+  React.useEffect(() => {
+    if (response?.type === 'success') {
+      const { authentication } = response;
+      fetchGoogleUserInfo(authentication?.accessToken);
+    }
+  }, [response]);
+
+  const fetchGoogleUserInfo = async (token?: string) => {
+    try {
+      setLoading(true);
+      const res = await fetch('https://www.googleapis.com/userinfo/v2/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const googleUser = await res.json();
+
+      const checkRes = await fetch(`${API_BASE_URL}/auth/google-check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: googleUser.email, name: googleUser.name }),
+      });
+      const checkData = await checkRes.json();
+
+      if (checkData.isNewUser) {
+        Alert.alert('ต้อนรับผู้ใช้ใหม่', 'กรุณากรอกข้อมูลเพื่อลงทะเบียนก่อนเข้าใช้งาน');
+        router.push({
+          pathname: '/register' as any,
+          params: { email: googleUser.email, name: googleUser.name, provider: 'google' }
+        });
+      } else {
+        Alert.alert('สำเร็จ', 'เข้าสู่ระบบสำเร็จ');
+        router.replace('/stretch' as any);
+      }
+    } catch (err) {
+      Alert.alert('ข้อผิดพลาด', 'ไม่สามารถล็อกอินด้วย Google ได้');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEmailLogin = async () => {
+    if (!email || !password) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลและรหัสผ่าน');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        router.replace('/stretch' as any);
+      } else {
+        Alert.alert('เข้าสู่ระบบไม่สำเร็จ', data.error);
+      }
+    } catch (err) {
+      Alert.alert('ข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    // 3. ใช้ ImageBackground ครอบองค์ประกอบทั้งหมด
+    <ImageBackground source={bgImage} style={styles.background} resizeMode="cover">
+      <SafeAreaView style={styles.container}>
+        <View style={styles.content}>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="name@example.com"
+              placeholderTextColor="#94A3B8"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+            />
+
+            <Text style={styles.label}>Password</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="********"
+              placeholderTextColor="#94A3B8"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
+          </View>
+
+          <TouchableOpacity style={styles.loginButton} onPress={handleEmailLogin} disabled={loading}>
+            {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.loginText}>Login</Text>}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.googleButton}
+            onPress={() => promptAsync()}
+            disabled={!request || loading}
+          >
+            <Ionicons name="logo-google" size={20} color="#FFF" style={{ marginRight: 8 }} />
+            <Text style={styles.googleText}>Sign in with Google</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.registerLink} onPress={() => router.push('/register' as any)}>
+            <Text style={styles.registerText}>ยังไม่มีบัญชี? <Text style={{ fontWeight: 'bold', color: '#60A5FA' }}>สมัครสมาชิก</Text></Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    </ImageBackground>
+  );
+}
+
+const styles = StyleSheet.create({
+  // กำหนดให้ ImageBackground ขยายเต็มหน้าจอพอดี
+  background: { flex: 1, width: '100%', height: '100%' },
+  container: { flex: 1, backgroundColor: 'transparent' },
+  content: { flex: 1, justifyContent: 'center', paddingHorizontal: 32 },
+  title: { fontSize: 36, fontWeight: 'bold', color: '#FFFFFF', textAlign: 'center', marginTop: 16 },
+  subtitle: { fontSize: 16, color: '#94A3B8', textAlign: 'center', marginBottom: 32 },
+  inputContainer: { marginBottom: 24 },
+  label: { color: '#FFFFFF', fontSize: 14, marginBottom: 8, marginTop: 12 },
+  input: { backgroundColor: '#FFFFFF', borderRadius: 25, paddingHorizontal: 20, paddingVertical: 12, color: '#000' },
+  loginButton: { borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 25, paddingVertical: 12, alignItems: 'center', marginTop: 12 },
+  loginText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
+  googleButton: { flexDirection: 'row', backgroundColor: '#EA4335', borderRadius: 25, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
+  googleText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
+  registerLink: { marginTop: 24, alignItems: 'center' },
+  registerText: { color: '#94A3B8', fontSize: 14 },
+});
+</file>
+
+<file path="src/app/_layout.tsx">
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useColorScheme } from 'react-native';
+
+import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import AppTabs from '@/components/app-tabs';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function TabLayout() {
+  const colorScheme = useColorScheme();
+  return (
+    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <AnimatedSplashOverlay />
+      <AppTabs />
+    </ThemeProvider>
+  );
+}
+</file>
+
+<file path="src/components/ui/collapsible.tsx">
+import { SymbolView } from 'expo-symbols';
+import { PropsWithChildren, useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const theme = useTheme();
+
+  return (
+    <ThemedView>
+      <Pressable
+        style={({ pressed }) => [styles.heading, pressed && styles.pressedHeading]}
+        onPress={() => setIsOpen((value) => !value)}>
+        <ThemedView type="backgroundElement" style={styles.button}>
+          <SymbolView
+            name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+            size={14}
+            weight="bold"
+            tintColor={theme.text}
+            style={{ transform: [{ rotate: isOpen ? '-90deg' : '90deg' }] }}
+          />
+        </ThemedView>
+
+        <ThemedText type="small">{title}</ThemedText>
+      </Pressable>
+      {isOpen && (
+        <Animated.View entering={FadeIn.duration(200)}>
+          <ThemedView type="backgroundElement" style={styles.content}>
+            {children}
+          </ThemedView>
+        </Animated.View>
+      )}
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  pressedHeading: {
+    opacity: 0.7,
+  },
+  button: {
+    width: Spacing.four,
+    height: Spacing.four,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  content: {
+    marginTop: Spacing.three,
+    borderRadius: Spacing.three,
+    marginLeft: Spacing.four,
+    padding: Spacing.four,
+  },
+});
+</file>
+
+<file path="src/components/animated-icon.module.css">
+.expoLogoBackground {
+  background-image: linear-gradient(180deg, #3c9ffe, #0274df);
+  border-radius: 40px;
+  width: 128px;
+  height: 128px;
+}
+</file>
+
+<file path="src/components/animated-icon.tsx">
+import { Image } from 'expo-image';
+import * as SplashScreen from 'expo-splash-screen';
+import { useState } from 'react';
+import { Dimensions, StyleSheet, View } from 'react-native';
+import Animated, { Easing, Keyframe } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+
+const INITIAL_SCALE_FACTOR = Dimensions.get('screen').height / 90;
+const DURATION = 600;
+
+export function AnimatedSplashOverlay() {
+  const [animate, setAnimate] = useState(false);
+  const [visible, setVisible] = useState(true);
+
+  if (!visible) return null;
+
+  const splashKeyframe = new Keyframe({
+    0: {
+      transform: [{ scale: 1 }],
+      opacity: 1,
+    },
+    20: {
+      opacity: 1,
+    },
+    70: {
+      opacity: 0,
+      easing: Easing.elastic(0.7),
+    },
+    100: {
+      opacity: 0,
+      transform: [{ scale: 1 }],
+      easing: Easing.elastic(0.7),
+    },
+  });
+
+  const image = <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />;
+
+  return animate ? (
+    <Animated.View
+      entering={splashKeyframe.duration(DURATION).withCallback((finished) => {
+        'worklet';
+        if (finished) {
+          scheduleOnRN(setVisible, false);
+        }
+      })}
+      style={styles.splashOverlay}>
+      {image}
+    </Animated.View>
+  ) : (
+    <View
+      onLayout={() => {
+        SplashScreen.hideAsync().finally(() => {
+          setAnimate(true);
+        });
+      }}
+      style={styles.splashOverlay}>
+      {image}
+    </View>
+  );
+}
+
+const keyframe = new Keyframe({
+  0: {
+    transform: [{ scale: INITIAL_SCALE_FACTOR }],
+  },
+  100: {
+    transform: [{ scale: 1 }],
+    easing: Easing.elastic(0.7),
+  },
+});
+
+const logoKeyframe = new Keyframe({
+  0: {
+    transform: [{ scale: 1.3 }],
+    opacity: 0,
+  },
+  40: {
+    transform: [{ scale: 1.3 }],
+    opacity: 0,
+    easing: Easing.elastic(0.7),
+  },
+  100: {
+    opacity: 1,
+    transform: [{ scale: 1 }],
+    easing: Easing.elastic(0.7),
+  },
+});
+
+const glowKeyframe = new Keyframe({
+  0: {
+    transform: [{ rotateZ: '0deg' }],
+  },
+  100: {
+    transform: [{ rotateZ: '7200deg' }],
+  },
+});
+
+export function AnimatedIcon() {
+  return (
+    <View style={styles.iconContainer}>
+      <Animated.View entering={glowKeyframe.duration(60 * 1000 * 4)} style={styles.glow}>
+        <Image style={styles.glow} source={require('@/assets/images/logo-glow.png')} />
+      </Animated.View>
+
+      <Animated.View entering={keyframe.duration(DURATION)} style={styles.background} />
+      <Animated.View style={styles.imageContainer} entering={logoKeyframe.duration(DURATION)}>
+        <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  imageContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  glow: {
+    width: 201,
+    height: 201,
+    position: 'absolute',
+  },
+  iconContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 128,
+    height: 128,
+    zIndex: 100,
+  },
+  image: {
+    width: 76,
+    height: 71,
+  },
+  background: {
+    borderRadius: 40,
+    experimental_backgroundImage: `linear-gradient(180deg, #3C9FFE, #0274DF)`,
+    width: 128,
+    height: 128,
+    position: 'absolute',
+  },
+  splashOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: '#208AEF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1000,
+  },
+});
+</file>
+
+<file path="src/components/animated-icon.web.tsx">
+import { Image } from 'expo-image';
+import { StyleSheet, View } from 'react-native';
+import Animated, { Keyframe, Easing } from 'react-native-reanimated';
+
+import classes from './animated-icon.module.css';
+const DURATION = 300;
+
+export function AnimatedSplashOverlay() {
+  return null;
+}
+
+const keyframe = new Keyframe({
+  0: {
+    transform: [{ scale: 0 }],
+  },
+  60: {
+    transform: [{ scale: 1.2 }],
+    easing: Easing.elastic(1.2),
+  },
+  100: {
+    transform: [{ scale: 1 }],
+    easing: Easing.elastic(1.2),
+  },
+});
+
+const logoKeyframe = new Keyframe({
+  0: {
+    opacity: 0,
+  },
+  60: {
+    transform: [{ scale: 1.2 }],
+    opacity: 0,
+    easing: Easing.elastic(1.2),
+  },
+  100: {
+    transform: [{ scale: 1 }],
+    opacity: 1,
+    easing: Easing.elastic(1.2),
+  },
+});
+
+const glowKeyframe = new Keyframe({
+  0: {
+    transform: [{ rotateZ: '-180deg' }, { scale: 0.8 }],
+    opacity: 0,
+  },
+  [DURATION / 1000]: {
+    transform: [{ rotateZ: '0deg' }, { scale: 1 }],
+    opacity: 1,
+    easing: Easing.elastic(0.7),
+  },
+  100: {
+    transform: [{ rotateZ: '7200deg' }],
+  },
+});
+
+export function AnimatedIcon() {
+  return (
+    <View style={styles.iconContainer}>
+      <Animated.View entering={glowKeyframe.duration(60 * 1000 * 4)} style={styles.glow}>
+        <Image style={styles.glow} source={require('@/assets/images/logo-glow.png')} />
+      </Animated.View>
+
+      <Animated.View style={styles.background} entering={keyframe.duration(DURATION)}>
+        <div className={classes.expoLogoBackground} />
+      </Animated.View>
+
+      <Animated.View style={styles.imageContainer} entering={logoKeyframe.duration(DURATION)}>
+        <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: 'center',
+    width: '100%',
+    zIndex: 1000,
+    position: 'absolute',
+    top: 128 / 2 + 138,
+  },
+  imageContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  glow: {
+    width: 201,
+    height: 201,
+    position: 'absolute',
+  },
+  iconContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 128,
+    height: 128,
+  },
+  image: {
+    position: 'absolute',
+    width: 76,
+    height: 71,
+  },
+  background: {
+    width: 128,
+    height: 128,
+    position: 'absolute',
+  },
+});
+</file>
+
+<file path="src/components/app-tabs.tsx">
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { useColorScheme } from 'react-native';
+
+import { Colors } from '@/constants/theme';
+
+export default function AppTabs() {
+  const scheme = useColorScheme();
+  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+
+  return (
+    <NativeTabs
+      backgroundColor={colors.background}
+      indicatorColor={colors.backgroundElement}
+      labelStyle={{ selected: { color: colors.text } }}>
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          src={require('@/assets/images/tabIcons/home.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="explore">
+        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          src={require('@/assets/images/tabIcons/explore.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  );
+}
+</file>
+
+<file path="src/components/app-tabs.web.tsx">
+import {
+  Tabs,
+  TabList,
+  TabTrigger,
+  TabSlot,
+  TabTriggerSlotProps,
+  TabListProps,
+} from 'expo-router/ui';
+import { SymbolView } from 'expo-symbols';
+import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
+
+import { ExternalLink } from './external-link';
+import { ThemedText } from './themed-text';
+import { ThemedView } from './themed-view';
+
+import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+
+export default function AppTabs() {
+  return (
+    <Tabs>
+      <TabSlot style={{ height: '100%' }} />
+      <TabList asChild>
+        <CustomTabList>
+          <TabTrigger name="home" href="/" asChild>
+            <TabButton>Home</TabButton>
+          </TabTrigger>
+          <TabTrigger name="explore" href="/explore" asChild>
+            <TabButton>Explore</TabButton>
+          </TabTrigger>
+        </CustomTabList>
+      </TabList>
+    </Tabs>
+  );
+}
+
+export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+  return (
+    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
+      <ThemedView
+        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
+        style={styles.tabButtonView}>
+        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
+          {children}
+        </ThemedText>
+      </ThemedView>
+    </Pressable>
+  );
+}
+
+export function CustomTabList(props: TabListProps) {
+  const scheme = useColorScheme();
+  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+
+  return (
+    <View {...props} style={styles.tabListContainer}>
+      <ThemedView type="backgroundElement" style={styles.innerContainer}>
+        <ThemedText type="smallBold" style={styles.brandText}>
+          Expo Starter
+        </ThemedText>
+
+        {props.children}
+
+        <ExternalLink href="https://docs.expo.dev" asChild>
+          <Pressable style={styles.externalPressable}>
+            <ThemedText type="link">Docs</ThemedText>
+            <SymbolView
+              tintColor={colors.text}
+              name={{ ios: 'arrow.up.right.square', web: 'link' }}
+              size={12}
+            />
+          </Pressable>
+        </ExternalLink>
+      </ThemedView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  tabListContainer: {
+    position: 'absolute',
+    width: '100%',
+    padding: Spacing.three,
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexDirection: 'row',
+  },
+  innerContainer: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.five,
+    borderRadius: Spacing.five,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexGrow: 1,
+    gap: Spacing.two,
+    maxWidth: MaxContentWidth,
+  },
+  brandText: {
+    marginRight: 'auto',
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  tabButtonView: {
+    paddingVertical: Spacing.one,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Spacing.three,
+  },
+  externalPressable: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.one,
+    marginLeft: Spacing.three,
+  },
+});
+</file>
+
+<file path="src/components/external-link.tsx">
+import { Href, Link } from 'expo-router';
+import { openBrowserAsync, WebBrowserPresentationStyle } from 'expo-web-browser';
+import { type ComponentProps } from 'react';
+
+type Props = Omit<ComponentProps<typeof Link>, 'href'> & { href: Href & string };
+
+export function ExternalLink({ href, ...rest }: Props) {
+  return (
+    <Link
+      target="_blank"
+      {...rest}
+      href={href}
+      onPress={async (event) => {
+        if (process.env.EXPO_OS !== 'web') {
+          // Prevent the default behavior of linking to the default browser on native.
+          event.preventDefault();
+          // Open the link in an in-app browser.
+          await openBrowserAsync(href, {
+            presentationStyle: WebBrowserPresentationStyle.AUTOMATIC,
+          });
+        }
+      }}
+    />
+  );
+}
+</file>
+
+<file path="src/components/hint-row.tsx">
+import type { ReactNode } from 'react';
+import { View, StyleSheet } from 'react-native';
+
+import { ThemedText } from './themed-text';
+import { ThemedView } from './themed-view';
+
+import { Spacing } from '@/constants/theme';
+
+type HintRowProps = {
+  title?: string;
+  hint?: ReactNode;
+};
+
+export function HintRow({ title = 'Try editing', hint = 'app/index.tsx' }: HintRowProps) {
+  return (
+    <View style={styles.stepRow}>
+      <ThemedText type="small">{title}</ThemedText>
+      <ThemedView type="backgroundSelected" style={styles.codeSnippet}>
+        <ThemedText themeColor="textSecondary">{hint}</ThemedText>
+      </ThemedView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  stepRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  codeSnippet: {
+    borderRadius: Spacing.two,
+    paddingVertical: Spacing.half,
+    paddingHorizontal: Spacing.two,
+  },
+});
+</file>
+
+<file path="src/components/themed-text.tsx">
+import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+
+import { Fonts, ThemeColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+export type ThemedTextProps = TextProps & {
+  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  themeColor?: ThemeColor;
+};
+
+export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
+  const theme = useTheme();
+
+  return (
+    <Text
+      style={[
+        { color: theme[themeColor ?? 'text'] },
+        type === 'default' && styles.default,
+        type === 'title' && styles.title,
+        type === 'small' && styles.small,
+        type === 'smallBold' && styles.smallBold,
+        type === 'subtitle' && styles.subtitle,
+        type === 'link' && styles.link,
+        type === 'linkPrimary' && styles.linkPrimary,
+        type === 'code' && styles.code,
+        style,
+      ]}
+      {...rest}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  small: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: 500,
+  },
+  smallBold: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: 700,
+  },
+  default: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: 500,
+  },
+  title: {
+    fontSize: 48,
+    fontWeight: 600,
+    lineHeight: 52,
+  },
+  subtitle: {
+    fontSize: 32,
+    lineHeight: 44,
+    fontWeight: 600,
+  },
+  link: {
+    lineHeight: 30,
+    fontSize: 14,
+  },
+  linkPrimary: {
+    lineHeight: 30,
+    fontSize: 14,
+    color: '#3c87f7',
+  },
+  code: {
+    fontFamily: Fonts.mono,
+    fontWeight: Platform.select({ android: 700 }) ?? 500,
+    fontSize: 12,
+  },
+});
+</file>
+
+<file path="src/components/themed-view.tsx">
+import { View, type ViewProps } from 'react-native';
+
+import { ThemeColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+export type ThemedViewProps = ViewProps & {
+  lightColor?: string;
+  darkColor?: string;
+  type?: ThemeColor;
+};
+
+export function ThemedView({ style, lightColor, darkColor, type, ...otherProps }: ThemedViewProps) {
+  const theme = useTheme();
+
+  return <View style={[{ backgroundColor: theme[type ?? 'background'] }, style]} {...otherProps} />;
+}
+</file>
+
+<file path="src/components/web-badge.tsx">
+import { version } from 'expo/package.json';
+import { Image } from 'expo-image';
+import { useColorScheme, StyleSheet } from 'react-native';
+
+import { ThemedText } from './themed-text';
+import { ThemedView } from './themed-view';
+
+import { Spacing } from '@/constants/theme';
+
+export function WebBadge() {
+  const scheme = useColorScheme();
+
+  return (
+    <ThemedView style={styles.container}>
+      <ThemedText type="code" themeColor="textSecondary" style={styles.versionText}>
+        v{version}
+      </ThemedText>
+      <Image
+        source={
+          scheme === 'dark'
+            ? require('@/assets/images/expo-badge-white.png')
+            : require('@/assets/images/expo-badge.png')
+        }
+        style={styles.badgeImage}
+      />
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    padding: Spacing.five,
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  versionText: {
+    textAlign: 'center',
+  },
+  badgeImage: {
+    width: 123,
+    aspectRatio: 123 / 24,
+  },
+});
+</file>
+
+<file path="src/constants/theme.ts">
+/**
+ * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
+ * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ */
+
+import '@/global.css';
+
+import { Platform } from 'react-native';
+
+export const Colors = {
+  light: {
+    text: '#000000',
+    background: '#ffffff',
+    backgroundElement: '#F0F0F3',
+    backgroundSelected: '#E0E1E6',
+    textSecondary: '#60646C',
+  },
+  dark: {
+    text: '#ffffff',
+    background: '#000000',
+    backgroundElement: '#212225',
+    backgroundSelected: '#2E3135',
+    textSecondary: '#B0B4BA',
+  },
+} as const;
+
+export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+
+export const Fonts = Platform.select({
+  ios: {
+    /** iOS `UIFontDescriptorSystemDesignDefault` */
+    sans: 'system-ui',
+    /** iOS `UIFontDescriptorSystemDesignSerif` */
+    serif: 'ui-serif',
+    /** iOS `UIFontDescriptorSystemDesignRounded` */
+    rounded: 'ui-rounded',
+    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
+    mono: 'ui-monospace',
+  },
+  default: {
+    sans: 'normal',
+    serif: 'serif',
+    rounded: 'normal',
+    mono: 'monospace',
+  },
+  web: {
+    sans: 'var(--font-display)',
+    serif: 'var(--font-serif)',
+    rounded: 'var(--font-rounded)',
+    mono: 'var(--font-mono)',
+  },
+});
+
+export const Spacing = {
+  half: 2,
+  one: 4,
+  two: 8,
+  three: 16,
+  four: 24,
+  five: 32,
+  six: 64,
+} as const;
+
+export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+export const MaxContentWidth = 800;
+</file>
+
+<file path="src/hooks/use-color-scheme.ts">
+export { useColorScheme } from 'react-native';
+</file>
+
+<file path="src/hooks/use-color-scheme.web.ts">
+import { useEffect, useState } from 'react';
+import { useColorScheme as useRNColorScheme } from 'react-native';
+
+/**
+ * To support static rendering, this value needs to be re-calculated on the client side for web
+ */
+export function useColorScheme() {
+  const [hasHydrated, setHasHydrated] = useState(false);
+
+  useEffect(() => {
+    setHasHydrated(true);
+  }, []);
+
+  const colorScheme = useRNColorScheme();
+
+  if (hasHydrated) {
+    return colorScheme;
+  }
+
+  return 'light';
+}
+</file>
+
+<file path="src/hooks/use-theme.ts">
+/**
+ * Learn more about light and dark modes:
+ * https://docs.expo.dev/guides/color-schemes/
+ */
+
+import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
+export function useTheme() {
+  const scheme = useColorScheme();
+  const theme = scheme === 'unspecified' ? 'light' : scheme;
+
+  return Colors[theme];
+}
+</file>
+
+<file path="src/global.css">
+:root {
+  --font-display:
+    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
+    Segoe UI Symbol, Noto Color Emoji;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+}
+</file>
+
+<file path="AGENTS.md">
+# Expo HAS CHANGED
+
+Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before writing any code.
+</file>
+
+<file path="app.json">
+{
+  "expo": {
+    "name": "stretchman-app",
+    "slug": "stretchman-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "stretchmanapp",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/expo.icon"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
+</file>
+
+<file path="CLAUDE.md">
+@AGENTS.md
+</file>
+
+<file path=".gitignore">
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+example
+
+# generated native folders
+/ios
+/android
+</file>
+
+<file path="LICENSE">
+The MIT License (MIT)
+
+Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</file>
+
+<file path="package.json">
+{
+  "name": "stretchman-app",
+  "main": "expo-router/entry",
+  "version": "1.0.0",
+  "dependencies": {
+    "@expo/ui": "~57.0.9",
+    "@expo/vector-icons": "^15.0.2",
+    "expo": "~57.0.11",
+    "expo-auth-session": "~57.0.6",
+    "expo-camera": "~57.0.3",
+    "expo-constants": "~57.0.9",
+    "expo-crypto": "~57.0.1",
+    "expo-device": "~57.0.1",
+    "expo-font": "~57.0.1",
+    "expo-glass-effect": "~57.0.1",
+    "expo-image": "~57.0.2",
+    "expo-linking": "~57.0.5",
+    "expo-router": "~57.0.11",
+    "expo-splash-screen": "~57.0.5",
+    "expo-status-bar": "~57.0.1",
+    "expo-symbols": "~57.0.2",
+    "expo-system-ui": "~57.0.2",
+    "expo-web-browser": "~57.0.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.2",
+    "react-native-gesture-handler": "~2.32.0",
+    "react-native-reanimated": "4.5.1",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "react-native-web": "~0.21.0",
+    "react-native-worklets": "0.10.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "reset-project": "node ./scripts/reset-project.js",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "lint": "expo lint"
+  },
+  "private": true
+}
+</file>
+
+<file path="README.md">
+# Welcome to your Expo app 👋
+
+This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+
+## Get started
+
+1. Install dependencies
+
+   ```bash
+   npm install
+   ```
+
+2. Start the app
+
+   ```bash
+   npx expo start
+   ```
+
+In the output, you'll find options to open the app in a
+
+- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
+- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
+- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
+- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+
+You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+
+## Get a fresh project
+
+When you're ready, run:
+
+```bash
+npm run reset-project
+```
+
+This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+
+### Other setup steps
+
+- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
+- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
+- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+
+## Learn more
+
+To learn more about developing your project with Expo, look at the following resources:
+
+- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
+- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+
+## Join the community
+
+Join our community of developers creating universal apps.
+
+- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
+- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+</file>
+
+<file path="tsconfig.json">
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@/assets/*": [
+        "./assets/*"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ]
+}
+</file>
+
+</files>
